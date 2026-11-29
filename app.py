@@ -93,7 +93,7 @@ with st.sidebar:
         st.write("- By IP")
     elif st.session_state.active_module == "avs":
         st.write("**Account Validation System**")
-        st.caption("Under Development")
+        st.caption("Interactive Demo")
     elif st.session_state.active_module == "signups_monitor":
         st.write("**Signups Monitor**")
         st.caption("Under Development")
@@ -121,7 +121,7 @@ if st.session_state.active_module == "home":
         if st.button("Open IP Report", key="open_ip_report", use_container_width=True):
             navigate("ip_report")
     with right:
-        st.markdown('<div class="module-card"><h2>AVS</h2><p>Account Validation System</p><p>Under Development</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="module-card"><h2>AVS</h2><p>Account Validation System</p><p>Interactive Demo</p></div>', unsafe_allow_html=True)
         if st.button("Open AVS", key="open_avs", use_container_width=True):
             navigate("avs")
     with third:
@@ -132,19 +132,60 @@ if st.session_state.active_module == "home":
     st.stop()
 
 if st.session_state.active_module == "avs":
-    st.title("AVS")
-    st.subheader("Account Validation System")
-    st.info("Under Development — This application is not yet available.")
-    st.markdown(
-        "The Account Validation System (AVS) will be designed to automate the validation "
-        "of both new signups and existing accounts, enabling faster and more effective "
-        "identification of duplicate and related accounts.\n\n"
-        "The tool aims to streamline the account validation process, reduce manual reviews, "
-        "and improve operational efficiency through automated analysis."
-    )
-    if st.button("← Back to Intelligence Tool", key="avs_back"):
-        navigate("home")
+    st.title("Account Validation System")
+    st.caption("Interactive workflow demo — synthetic profiles and scripted results only")
+    names = [("Alex", "Example"), ("Jamie", "Sample"), ("Morgan", "Demo"), ("Casey", "Test"), ("Taylor", "Example")]
+    profiles = []
+    for i in range(25):
+        first, last = names[i % len(names)]
+        profiles.append({"Account": f"DEMO-{i+1:03d}", "First Name": first, "Last Name": f"{last} {i+1}",
+                         "Date of Birth": f"199{ i % 10}-04-{i+1:02d}",
+                         "Physical Address": f"{100+i} Fictional Lane, Demo City",
+                         "Phone Number": f"+1 202-555-{100+i:04d}",
+                         "Email Address": f"profile{i+1}@example.com",
+                         "Signup Date": "2026-11-29", "Signup Time": f"14:{i:02d}:00"})
+    records = {p['Account']: p for p in profiles}
+    if 'avs_done' not in st.session_state:
+        st.session_state.avs_done = []
+    pending = [p for p in profiles[:20] if p['Account'] not in st.session_state.avs_done]
+    a,b,c = st.columns(3)
+    a.metric('Demo New Signups', 20)
+    b.metric('Pending Validation', len(pending))
+    c.metric('Validated Signups', 20-len(pending))
+    st.subheader('Live Monitor')
+    st.caption('Simulated queue. No live feed.')
+    st.dataframe(pd.DataFrame(pending, columns=list(profiles[0])).reindex(columns=['Account','First Name','Last Name','Signup Date','Signup Time']), hide_index=True, use_container_width=True)
+    mode = st.radio('Validation Mode', ['New Signups','Manual Account Validation'], horizontal=True)
+    options = [p['Account'] for p in pending] if mode == 'New Signups' else list(records)
+    account = st.selectbox('Select Demo Account', options, index=None, key='avs_select_'+mode)
+    if account:
+        st.subheader('Account Information')
+        st.dataframe(pd.DataFrame([records[account]]), hide_index=True, use_container_width=True)
+        criteria = ['Full Name','Date of Birth','Physical Address','Phone Number','Email Address']
+        all_fields = st.checkbox('All', value=True, key='avs_all')
+        chosen = criteria if all_fields else st.multiselect('Validation Criteria', criteria, key='avs_fields')
+        if all_fields:
+            st.caption(' · '.join(criteria))
+        signature = (account, tuple(chosen))
+        if st.button('Run Demo Validation', disabled=not chosen):
+            st.session_state.avs_review = signature
+        if st.session_state.get('avs_review') == signature:
+            st.subheader('Validation Results')
+            st.info('Scripted example only — no personal-data matching is performed.')
+            st.dataframe(pd.DataFrame([{'Criterion': field, 'Example Result': 'Sample match' if j % 2 == 0 else 'Sample no match'} for j,field in enumerate(chosen)]), hide_index=True, use_container_width=True)
+            if st.button('Mark as Validated'):
+                if account not in st.session_state.avs_done:
+                    st.session_state.avs_done.append(account)
+                st.session_state.avs_review = None
+                st.rerun()
+    if st.button('Reset Demo Queue'):
+        st.session_state.avs_done = []
+        st.session_state.avs_review = None
+        st.rerun()
+    if st.button('← Back to Intelligence Tool', key='avs_back'):
+        navigate('home')
     st.stop()
+
 
 if st.session_state.active_module == "signups_monitor":
     st.title("Signups Monitor")
