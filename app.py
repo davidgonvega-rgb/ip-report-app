@@ -121,11 +121,11 @@ if st.session_state.active_module == "home":
         if st.button("Open IP Report", key="open_ip_report", use_container_width=True):
             navigate("ip_report")
     with right:
-        st.markdown('<div class="module-card"><h2>AVS</h2><p>Account Validation System</p><p>Interactive Demo</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="module-card"><h2>AVS</h2><p>Account Validation System</p><p>Demo Being Developed</p></div>', unsafe_allow_html=True)
         if st.button("Open AVS", key="open_avs", use_container_width=True):
             navigate("avs")
     with third:
-        st.markdown('<div class="module-card"><h2>Signups Monitor</h2><p>Real-time signup monitoring and analytics</p><p>Under Development</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="module-card"><h2>Signups Monitor</h2><p>Real-time signup monitoring and analytics</p><p>Demo to be Developed</p></div>', unsafe_allow_html=True)
         if st.button("Open Signups Monitor", key="open_signups_monitor", use_container_width=True):
             navigate("signups_monitor")
     st.caption("Mock Data / Demo Environment")
