@@ -93,10 +93,10 @@ with st.sidebar:
         st.write("- By IP")
     elif st.session_state.active_module == "avs":
         st.write("**Account Validation System**")
-        st.caption("Demo Being Developed")
+        st.caption("Interactive Demo")
     elif st.session_state.active_module == "signups_monitor":
         st.write("**Signups Monitor**")
-        st.caption("To Be Developed")
+        st.caption("Under Development")
     else:
         st.write("**Applications**")
         st.write("- IP Report")
@@ -121,11 +121,11 @@ if st.session_state.active_module == "home":
         if st.button("Open IP Report", key="open_ip_report", use_container_width=True):
             navigate("ip_report")
     with right:
-        st.markdown('<div class="module-card"><h2>AVS</h2><p>Account Validation System</p><p>Demo Being Developed</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="module-card"><h2>AVS</h2><p>Account Validation System</p><p>Interactive Demo</p></div>', unsafe_allow_html=True)
         if st.button("Open AVS", key="open_avs", use_container_width=True):
             navigate("avs")
     with third:
-        st.markdown('<div class="module-card"><h2>Signups Monitor</h2><p>Real-time signup monitoring and analytics</p><p>Demo to be Developed</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="module-card"><h2>Signups Monitor</h2><p>Real-time signup monitoring and analytics</p><p>Under Development</p></div>', unsafe_allow_html=True)
         if st.button("Open Signups Monitor", key="open_signups_monitor", use_container_width=True):
             navigate("signups_monitor")
     st.caption("Mock Data / Demo Environment")
@@ -337,10 +337,22 @@ signup_ip_accounts = pd.DataFrame({
 # ---------------------------
 # HELPERS
 # ---------------------------
-def add_row_numbers(df):
-    df = df.copy()
-    df.index = range(1, len(df) + 1)
-    return df
+# Fictional ISP labels for demonstration only; no external lookup.
+DEMO_ISPS = ("Xfinity", "AT&T", "Verizon", "Spectrum", "Cox Communications", "Frontier")
+DEMO_IPS = sorted(set(login_ip_accounts["Login IP"]) | set(signup_ip_accounts["Signup IP"]) | set(login_ips_without_relationships["Login IP"]))
+DEMO_ISP_BY_IP = {ip: DEMO_ISPS[i % len(DEMO_ISPS)] for i, ip in enumerate(DEMO_IPS)}
+
+def demo_isp(ip):
+    return DEMO_ISP_BY_IP.get(str(ip), "Unknown (Demo)")
+
+def add_demo_isp_column(df):
+    result = df.copy()
+    for column in ("IP Address", "Login IP", "Signup IP", "Shared_IPs"):
+        if column in result.columns:
+            values = result[column].map(lambda value: ", ".join(dict.fromkeys(demo_isp(ip.strip()) for ip in str(value).split(","))))
+            result.insert(result.columns.get_loc(column) + 1, "ISP", values)
+            break
+    return result
 
 def highlight_risk_row(row):
     if row.get("Risk Account") == True:
@@ -366,13 +378,13 @@ def show_account_table(df, risk_accounts=None, detail_spacing=False):
         return
 
     risk_accounts = set(risk_accounts or [])
-    display_df = df.copy()
+    display_df = add_demo_isp_column(df)
     if "Account" in display_df.columns:
         position = display_df.columns.get_loc("Customer") + 1 if "Customer" in display_df.columns else display_df.columns.get_loc("Account") + 1
         display_df.insert(position, "LTP", display_df["Account"].map(ltp_by_account).map(format_ltp))
     columns = list(display_df.columns)
     # The IP list can be long; give it extra space to remain readable.
-    widths = [4 if c == "Shared_IPs" else 2.3 if c in ("Customer", "Location", "Login IP") else 1.5 for c in columns]
+    widths = [4 if c == "Shared_IPs" else 2.3 if c in ("Customer", "Location", "Login IP", "ISP") else 1.5 for c in columns]
 
     header_cols = st.columns(widths)
     for col, heading in zip(header_cols, columns):
@@ -446,46 +458,24 @@ def build_signup_ips_summary(filtered_signup_accounts):
 
 def show_ip_summary_table(df, ip_column, related_column, info_column=None, has_risk_column="Has Risk Account"):
     st.caption("🔴 Pink rows: IP addresses shared with at least one account flagged as high risk.")
-    display_df = add_row_numbers(df)
-
+    display_df = add_demo_isp_column(df)
+    fields = [ip_column, "ISP", related_column]
+    widths = [3, 3, 2]
     if info_column and info_column in display_df.columns:
-        header_cols = st.columns([1, 3, 2, 3, 2])
-        header_cols[0].markdown("**#**")
-        header_cols[1].markdown(f"**{ip_column}**")
-        header_cols[2].markdown(f"**{related_column}**")
-        header_cols[3].markdown(f"**{info_column}**")
-        header_cols[4].markdown("**Details**")
+        fields.append(info_column)
+        widths.append(3)
+    widths.append(2)
+    for col, heading in zip(st.columns(widths), fields + ["Details"]):
+        col.markdown(f"**{escape(heading)}**")
+    for _, row in display_df.iterrows():
+        row_cols = st.columns(widths)
+        style = box_style(bool(row[has_risk_column]))
+        for col, field in zip(row_cols, fields):
+            col.markdown(f"<div style='{style}'>{escape(str(row[field]))}</div>", unsafe_allow_html=True)
+        if row_cols[-1].button("View More", key=f"view_{ip_column}_{row[ip_column]}"):
+            st.session_state.selected_ip = row[ip_column]
+            st.rerun()
 
-        for idx, row in display_df.iterrows():
-            row_cols = st.columns([1, 3, 2, 3, 2])
-            style = box_style(bool(row[has_risk_column]))
-
-            row_cols[0].markdown(f"<div style='{style}'>{idx}</div>", unsafe_allow_html=True)
-            row_cols[1].markdown(f"<div style='{style}'>{row[ip_column]}</div>", unsafe_allow_html=True)
-            row_cols[2].markdown(f"<div style='{style}'>{row[related_column]}</div>", unsafe_allow_html=True)
-            row_cols[3].markdown(f"<div style='{style}'>{row[info_column]}</div>", unsafe_allow_html=True)
-
-            if row_cols[4].button("View More", key=f"view_{ip_column}_{row[ip_column]}"):
-                st.session_state.selected_ip = row[ip_column]
-                st.rerun()
-    else:
-        header_cols = st.columns([1, 3, 2, 2])
-        header_cols[0].markdown("**#**")
-        header_cols[1].markdown(f"**{ip_column}**")
-        header_cols[2].markdown(f"**{related_column}**")
-        header_cols[3].markdown("**Details**")
-
-        for idx, row in display_df.iterrows():
-            row_cols = st.columns([1, 3, 2, 2])
-            style = box_style(bool(row[has_risk_column]))
-
-            row_cols[0].markdown(f"<div style='{style}'>{idx}</div>", unsafe_allow_html=True)
-            row_cols[1].markdown(f"<div style='{style}'>{row[ip_column]}</div>", unsafe_allow_html=True)
-            row_cols[2].markdown(f"<div style='{style}'>{row[related_column]}</div>", unsafe_allow_html=True)
-
-            if row_cols[3].button("View More", key=f"view_{ip_column}_{row[ip_column]}"):
-                st.session_state.selected_ip = row[ip_column]
-                st.rerun()
 
 def build_accounts_sharing_multiple_ips(filtered_login_accounts, searched_account):
     if filtered_login_accounts.empty:
@@ -517,6 +507,7 @@ if st.session_state.selected_ip is not None:
 
     st.title("IP Detail")
     st.subheader(f"IP: {selected_ip}")
+    st.markdown(f"**ISP (simulated):** {demo_isp(selected_ip)}")
 
     login_detail_df = login_ip_accounts[
         login_ip_accounts["Login IP"] == selected_ip
