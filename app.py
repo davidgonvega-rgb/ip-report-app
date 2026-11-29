@@ -94,10 +94,14 @@ with st.sidebar:
     elif st.session_state.active_module == "avs":
         st.write("**Account Validation System**")
         st.caption("Under Development")
+    elif st.session_state.active_module == "signups_monitor":
+        st.write("**Signups Monitor**")
+        st.caption("Under Development")
     else:
         st.write("**Applications**")
         st.write("- IP Report")
         st.write("- AVS")
+        st.write("- Signups Monitor")
     st.divider()
     st.write("**Environment**")
     st.write("Mock Data / Demo Version 1.0")
@@ -111,7 +115,7 @@ if st.session_state.active_module == "home":
     st.title("Intelligence Tool")
     st.subheader("Select an application to continue")
     st.write("")
-    left, right = st.columns(2, gap="large")
+    left, right, third = st.columns(3, gap="large")
     with left:
         st.markdown('<div class="module-card"><h2>IP Report</h2><p>IP address and account relationship analysis</p><p>Demo available</p></div>', unsafe_allow_html=True)
         if st.button("Open IP Report", key="open_ip_report", use_container_width=True):
@@ -120,6 +124,10 @@ if st.session_state.active_module == "home":
         st.markdown('<div class="module-card"><h2>AVS</h2><p>Account Validation System</p><p>Under Development</p></div>', unsafe_allow_html=True)
         if st.button("Open AVS", key="open_avs", use_container_width=True):
             navigate("avs")
+    with third:
+        st.markdown('<div class="module-card"><h2>Signups Monitor</h2><p>Real-time signup monitoring and analytics</p><p>Under Development</p></div>', unsafe_allow_html=True)
+        if st.button("Open Signups Monitor", key="open_signups_monitor", use_container_width=True):
+            navigate("signups_monitor")
     st.caption("Mock Data / Demo Environment")
     st.stop()
 
@@ -135,6 +143,19 @@ if st.session_state.active_module == "avs":
         "and improve operational efficiency through automated analysis."
     )
     if st.button("← Back to Intelligence Tool", key="avs_back"):
+        navigate("home")
+    st.stop()
+
+if st.session_state.active_module == "signups_monitor":
+    st.title("Signups Monitor")
+    st.subheader("Real-Time Signup Monitoring & Analytics")
+    st.info("Under Development — This application is not yet available.")
+    st.markdown(
+        "The Signups Monitor will be designed to provide real-time visibility into all new account registrations.\n\n"
+        "This tool will allow users to monitor signup activity and visualize key metrics related to accounts "
+        "created within a selected time period, providing a centralized view of registration trends and signup volumes."
+    )
+    if st.button("← Back to Intelligence Tool", key="signups_monitor_back"):
         navigate("home")
     st.stop()
 
