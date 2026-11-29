@@ -93,10 +93,10 @@ with st.sidebar:
         st.write("- By IP")
     elif st.session_state.active_module == "avs":
         st.write("**Account Validation System**")
-        st.caption("Interactive Demo")
+        st.caption("Demo Being Developed")
     elif st.session_state.active_module == "signups_monitor":
         st.write("**Signups Monitor**")
-        st.caption("Under Development")
+        st.caption("To Be Developed")
     else:
         st.write("**Applications**")
         st.write("- IP Report")
